@@ -1,7 +1,9 @@
 <script>
+    // default color vals
     export let hairColor = "#fdcb6e";
     export let shirtColor = "#ff7675";
     export let skinColor = "#74b9ff";
+
     export let size = 40;
     // what part of the icon to render: "full", "body", or "head"
     export let part = "full";

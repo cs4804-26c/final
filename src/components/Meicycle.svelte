@@ -13,7 +13,7 @@
   export let hairColor = '#fdcb6e';
   export let shirtColor = '#ff7675';
   export let skinColor = '#74b9ff';
-  export let padding = 60; // passed through to PeopleRow
+  export let padding = 30; // passed through to PeopleRow
 </script>
 
 <svg
