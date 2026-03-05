@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+
+<body>
+    <div id="left">
+        <div id="title_text">
+            <h1>
+                Klaudio Fusha & Ethan Shanbaum - Horse Race Analysis
+            </h1>
+        </div>
+        <div id="fastest_horses"></div>
+        <div id="fastest_horses_for_sire"></div>
+        <div id="best_trainers"></div>
+        <div id="best_jockeys"></div>
+    </div>
+
+    <div id="clear_button_container">
+        <button id="clear">Clear All Connections</button>
+    </div>
+    <div id="info_pane">
+        <h3>Clicked Horse Info</h3>
+        <table>
+            <tr>
+                <th>
+                    Horse Name
+                </th>
+                <td id="info_pane_horse_name"></td>
+            </tr>
+            <tr>
+                <th>
+                    Average Speed (furlongs/second)
+                </th>
+                <td id="info_pane_average_speed"></td>
+            </tr>
+            <tr>
+                <th>
+                    Trainer(s)
+                </th>
+                <td id="info_pane_trainer"></td>
+            </tr>
+            <tr>
+                <th>
+                    Sire(s)
+                </th>
+                <td id="info_pane_sire"></td>
+            </tr>
+            <tr>
+                <th>
+                    Jockey(s)
+                </th>
+                <td id="info_pane_jockey"></td>
+            </tr>
+        </table>
+    </div>
+    <div id="hover_pane">
+        <h3>Hovered Info</h3>
+        <p id="hover_pane_text"></p>
+    </div>
+    <div id="more_info">
+        <h2>Summary of Findings and Stories (with External Links to Screencast and Related Documents/Data)</h2>
+        <!-- Reference for embedding youtube vid: https://www.w3schools.com/html/html_youtube.asp -->
+        <iframe width="640" height="480" src="https://youtube.com/embed/4lmHWP66mXg"></iframe>
+        <p>
+            <a href="https://github.com/TheLegacy-Coder/final/blob/69ae6ffbb517f65524d212c2d8f2e7a155353747/Klaudio%20Fusha%20%26%20Ethan%20Shanbaum%20-%20CS%204804%20-%20Proposal%20%26%20Process%20Book.pdf">Process Book Link</a>
+            &nbsp; &nbsp;
+            <a href="https://horseracingdatasets.com/racing/">Website we grabbed data from</a>
+            &nbsp; &nbsp;
+            <a href="https://docs.google.com/spreadsheets/d/1ahggu4Z09OxpIEA7cDUxdiTuG5vsKhpzig3J8hrjwu8/edit?gid=0#gid=0">Raw data source</a>
+
+        </p>
+        <p>
+            <b>Project Summary: </b> The main goal and/or motivation of our project is to determine what conditions (jockey, trainer, sire, etc.) would produce the best racing horse. To illustrate the data, we created charts for the average horse speeds of the top 200 horses, as well as charts for sires, trainers, and jockeys looking at the average speeds of their associated horses.
+            We added interactivity by letting the user hover over data to show more in-depth information, and clicking on the data highlights related info in different charts to show connections that exist between the data.
+            Our data exploration and evaluation showed that jockeys do not have much of an influence on the average horse speed, but trainer and sire have a positive relationship with horse speed. Further analysis of other factors not included in the data (such as age, size, and diet) could provide more insight into other factors that may affect horse speed.
+        </p>
+        <p>
+            <b>Stories</b>
+            <ul>
+                <li>Most trainers tend to have the same performance. However, starting at around the top 16th trainer (right to left), there is a linear incline in performance. Starting from the bottom 18th (left to right), we begin to notice a significant decline in the average speed of the trained horses, with the trainer “Alexis Delgado” being much worse compared to the other trainers.</li>
+                <li>One jockey, Luca Panici, is significantly better than the rest of the jockeys. Then there is a fairly linear decline until the last 5, where there is a more significant drop in average speed of ridden horses.</li>
+                <li>Most sires tend to have the same performance. However, starting at around the top 12th sire (right to left), there is a linear incline in performance. Starting from the bottom 9th (left to right), there is a fairly significant decline in average speed of offspring, with the sire “Rule by Night” being much worse compared to the other sires.</li>
+                <li>Horses that had the best speeds tended to have at least one exceptional factor, with the other factors ranging from excellent to below average. For example, the horse “Buy Land and See” had an excellent trainer, but an average jockey and below average sire. On the other hand, the horse “Aye Aye Sir” had 3 excellent factors. It seems like there is no correlation between good trainers and good sires.</li>
+            </ul>
+        </p>
+    </div>
+</body>
+
+<style>
+    #more_info {
+        padding: 12px;
+        margin-top: 20px;
+        clear: both;
+        background-color: rgb(238, 233, 189);
+    }
+    h3 {
+        padding: 0 auto;
+        margin: 5px auto;
+    }
+
+    #clear_button_container{
+        float: left;
+        margin: 0 auto;
+        width: 25%;
+    }
+    #left {
+        float: left;
+        width: 70%;
+    }
+    #hover_pane, #info_pane {
+        float: right;
+        width: 25%;
+        background-color: rgb(238, 233, 189);
+        border: 2px solid black;
+        padding: 2px 10px;
+    }
+    div {
+        margin-top: 0;
+        margin-bottom: 0;
+        padding-top: 0;
+        padding-bottom: 0;
+    }
+
+    body {
+        background-image: image-set("damask-pattern-background-green.jpg");
+    }
+
+    #title_text, h1 {
+        text-align: center;
+        margin: 0 auto;
+        padding-top: 0;
+        padding-bottom: 0;
+    }
+
+    #title_text {
+        background-color: rgba(216, 212, 172, 0.795);
+        float: left;
+        width: 100%;
+    }
+
+    #clear {
+        width: 200px;
+        margin: 0 auto;
+        display: block;
+        background-color: rgb(238, 233, 189);
+    }
+
+    #fastest_horses {
+        margin: 0 auto;
+        border: 2px solid black;
+        padding: 0 20px;
+        background-color: rgb(238, 233, 189);
+    }
+
+    #fastest_horses_for_sire {
+        margin: 0 auto;
+        border: 2px solid black;
+        padding: 0 20px;
+        background-color: rgb(238, 233, 189);
+    }
+
+    #best_trainers {
+        margin: 0 auto;
+        border: 2px solid black;
+        padding: 0 20px;
+        background-color: rgb(238, 233, 189);
+    }
+
+    #best_jockeys {
+        margin: 0 auto;
+        border: 2px solid black;
+        padding: 0 20px;
+        background-color: rgb(238, 233, 189);
+    }
+
+
+    td, th {
+        border: 2px solid black;
+        border-collapse: collapse;
+    }
+
+</style>
+
+<script type="module">
+
+import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
+
+console.log(d3);
+
+</script>
+
+<script src="allCharts.js" type="module"></script>
