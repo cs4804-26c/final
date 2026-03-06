@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<head>
+    <title>Group Onion: Data Visualization Final Project</title>
+ <link rel="stylesheet", href="style.css">
+</head>
+<body>
+<script src="https://d3js.org/d3.v7.js"></script>
+<!-- Heading and info -->
+ <h1>The Onion's American Voices</h1>
+    <p>by Max McCalla, Rachel Conca, Elias Montas, and Rohit Tallapragada</p>
+    <h2>About Our Project:</h2>
+        <p>The Onion's American voices is a series that features fake on-the-street interviews with people about real-life events.</p>
+        <p>The series will feature photos of people along with a fake name, quote, and occupation. Some of the photos are consistently recycled in the series, with some appearing up to 4,000 times across different articles, while others only appear once or twice.</p>
+        <p>We wanted to visualize trends in photo apperances with an easy to use and understand interactive visualization. Enjoy!</p>
+    <h2>How it Works</h2>
+        <h3>Photo Bar</h3>
+            <p>Tool over the photos to see the photo's ID, how many times each photo was featured in the series, and what the photos it commonly appeared alongside. Photos it commonly appeared with will be lightly highlighted as well.</p>
+            <p>Click on a photo to see its appearnce trends over the years and hover over each point to see how many times the photo appeared that year.</p>
+        <h3>Bar Graph</h3>
+            <p>The bar graph shows how many quotes were published each year.</p>
+            <p>Tooling over the bars will show you the specific number of quotes for that year and highlight the bar you're seeing data from.</p>
+<!-- Create a div where the graph will take place -->
+<div id="picturescroll"></div>
+<div id="vis">
+    <script src="d3vis.js"></script>
+</div>
+
+</body>
