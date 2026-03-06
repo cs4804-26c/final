@@ -1,0 +1,711 @@
+<!doctype html>
+<head>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+</head>
+<style>
+  .tooltip {
+    position: absolute;
+    text-align: left;
+    padding: 8px;
+    font-size: 12px;
+    background: white;
+    border: 1px solid gray;
+    border-radius: 4px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  body {
+    font-family: Arial, sans-serif;
+    margin: 20px;
+    line-height: 1.5;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  #resources {
+    margin-bottom: 20px;
+    text-align: center;
+  }
+
+  #resources a {
+    display: inline-block;
+    margin-right: 15px;
+    padding: 6px 10px;
+    text-decoration: none;
+    color: blue;
+    border: 1px solid black;
+    border-radius: 4px;
+  }
+
+  #desc {
+    margin-bottom: 30px;
+    text-align: center;
+  }
+
+  #desc h2 {
+    margin-top: 10px;
+    margin-bottom: 5px;
+    font-size: 18px;
+  }
+
+  #desc p {
+    margin: 0 0 10px 0;
+    font-size: 14px;
+  }
+
+  #scatterplot,
+  #coefPlot {
+    margin-bottom: 30px;
+    padding: 15px;
+    border: 1px solid black;
+    border-radius: 6px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+    text-align: center;
+  }
+
+  #scatterContainer,
+  #coefContainer {
+    width: 100%;
+    height: 500px;
+    margin-bottom: 15px;
+  }
+
+  label {
+    display: inline-block;
+    margin-right: 8px;
+    font-weight: bold;
+  }
+
+  select,
+  input[type="checkbox"] {
+    margin-right: 15px;
+    margin-bottom: 10px;
+  }
+
+  #storeCheckboxes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+  }
+</style>
+<div id="resources">
+  <a href="https://github.com/Barabasi-Lab/GroceryDB/tree/main/data">Data</a>
+  <a href="JY_Data_Visualization_Process_Book.pdf" download
+    >Download Process Book</a
+  >
+  <a href="https://www.loom.com/share/d9171d94d9f343fe8a17632190d42fb9">Screencast</a>
+</div>
+<div id="desc">
+  <h2>Summary</h2>
+  <p>
+    Nutrient content generally does not affect product pricing. Most products
+    have a wide range of prices for similar nutrient levels which show little to
+    no consistent patterns. Certain categories like packaged rice, jello, and
+    baby food, may show patterns of weak correlation, but nothing strong enough
+    to make an argument. There may also be misleading trends from limited
+    product selections and outliers.
+  </p>
+  <h2>Story</h2>
+  <p>
+    With the increasing demand for more healthier products, stores and brands
+    have started releasing more "healthier" alternatives to their products.
+    Although, some companies actually charge more for their products that claim
+    to be "healthier". The goal of this project was to explore whether the
+    nutritional content of products influences their pricing in stores in
+    general to get a better grasp on how products might be marked up for their
+    health benefits.<br /><br />
+
+    After analyzing the data, it became clear that for most foods, nutrient
+    levels have little to no impact on price. Most scatterplots showed products
+    with similar nutrient content sold across a wide range of prices or formed
+    tall vertical clusters, which denoted price did not majorly change based on
+    nutrients. If you were to walk into a supermarket, you would be likely to
+    find a cheap drink with similar sugar contents as some of the more expensive
+    drinks.<br /><br />
+
+    The coefficients plot is more of an estimate of the impact of pricing rather
+    than analytic evidence to prove change, if there is an impact. Estimations
+    either range near to 0, which could mean your food could have fluctuations
+    in pricing in the cents, or have zero impact. There are also other
+    estimations that have more larger intervals resulting in more unreliable
+    conclusions. Overall, realistically most similar products aren't being
+    compared and priced based on their contents.
+  </p>
+</div>
+<div id="scatterplot">
+  <div id="scatterContainer"></div>
+  <label>Stores:</label>
+  <div id="storeCheckboxes"></div>
+  <label>Nutrients:</label>
+  <select id="nutrientSelect"></select>
+  <label>Category:</label>
+  <select id="categorySelect"></select>
+</div>
+<div id="coefPlot">
+  <div id="coefContainer"></div>
+  <label>Category:</label>
+  <select id="coefCategorySelect"></select>
+  <label>Store:</label>
+  <select id="coefStoreSelect"></select>
+</div>
+<div class="tooltip" id="tooltip"></div>
+<script type="module">
+  console.log(d3);
+
+  const tooltip = d3.select("#tooltip");
+
+  const margin = { top: 40, right: 40, bottom: 40, left: 70 },
+    width = 650 - margin.left - margin.right,
+    height = 500 - margin.top - margin.bottom;
+
+  const margin2 = { top: 40, right: 40, bottom: 40, left: 150 },
+    width2 = 650 - margin2.left - margin2.right,
+    height2 = 500 - margin2.top - margin2.bottom;
+
+  const svg = d3
+    .select("#scatterContainer")
+    .append("svg")
+    .attr("width", width + margin.left + margin.right + 150)
+    .attr("height", height + margin.top + margin.bottom)
+    .append("g")
+    .attr("transform", `translate(${margin.left}, ${margin.top})`);
+
+  const svg2 = d3
+    .select("#coefContainer")
+    .append("svg")
+    .attr("width", width2 + margin2.left + margin2.right + 150)
+    .attr("height", height2 + margin2.top + margin2.bottom)
+    .append("g")
+    .attr("transform", `translate(${margin2.left}, ${margin2.top})`);
+
+  d3.csv("foods.csv").then(function (data) {
+    //Scatterplot
+    const allNutrients = [
+      "Protein",
+      "Total Fat",
+      "Carbohydrate",
+      "Sugars, total",
+      "Fiber, total dietary",
+      "Calcium",
+      "Iron",
+      "Sodium",
+      "Vitamin C",
+      "Cholesterol",
+      "Fatty acids, total saturated",
+      "Total Vitamin A",
+    ];
+    const allStores = ["Target", "Walmart", "WholeFoods"];
+    const allCategories = [
+      //"All",
+      ...new Set(data.map((d) => d["harmonized single category"])),
+    ];
+
+    const nutrientUnits = {
+      Protein: "g",
+      "Total Fat": "g",
+      Carbohydrate: "g",
+      "Sugars, total": "g",
+      "Fiber, total dietary": "g",
+      Calcium: "mg",
+      Iron: "mg",
+      Sodium: "mg",
+      "Vitamin C": "mg",
+      Cholesterol: "mg",
+      "Fatty acids, total saturated": "g",
+      "Total Vitamin A": "mcg",
+    };
+
+    const storeCheckboxes = d3
+      .select("#storeCheckboxes")
+      .selectAll("label")
+      .data(allStores)
+      .join("label")
+      .style("margin-right", "10px")
+      .html((d) => `<input type="checkbox" value="${d}" checked> ${d}`);
+
+    function getSelectedStores() {
+      return Array.from(
+        document.querySelectorAll("#storeCheckboxes input:checked"),
+      ).map((d) => d.value);
+    }
+
+    const nutrientSelect = d3.select("#nutrientSelect");
+    nutrientSelect
+      .selectAll("option")
+      .data(allNutrients)
+      .join("option")
+      .attr("value", (d) => d)
+      .text((d) => d);
+
+    const categorySelect = d3.select("#categorySelect");
+    categorySelect
+      .selectAll("option")
+      .data(allCategories)
+      .join("option")
+      .attr("value", (d) => d)
+      .text((d) => d);
+
+    const x = d3.scaleLinear().range([0, width]);
+    const xAxis = svg
+      .append("g")
+      .attr("class", "x-axis")
+      .attr("transform", `translate(0, ${height})`);
+    const xAxisLabel = svg
+      .append("text")
+      .attr("class", "label")
+      .attr("text-anchor", "end")
+      .attr("fill", "black")
+      .attr("font-size", "12px")
+      .attr("font-weight", "bold")
+      .attr("x", width - margin.right)
+      .attr("y", height + 35);
+
+    const y = d3.scaleLinear().range([height, 0]);
+    const yAxis = svg.append("g").attr("class", "y-axis");
+    yAxis
+      .append("text")
+      .attr("class", "y-label")
+      .attr("transform", `translate(-35, ${margin.top}) rotate(-90)`)
+      .attr("text-anchor", "end")
+      .attr("fill", "black")
+      .attr("font-size", "12px")
+      .attr("font-weight", "bold")
+      .text("Price (in USD)");
+
+    const chartTitle = svg
+      .append("text")
+      .attr("class", "chart-title")
+      .attr("x", width / 2)
+      .attr("y", -10)
+      .attr("text-anchor", "middle")
+      .attr("font-size", "16px")
+      .attr("font-weight", "bold");
+
+    const zoomLayer = svg.append("g").attr("class", "zoom-layer");
+
+    const color = d3
+      .scaleOrdinal()
+      .domain(allStores)
+      .range(["#CC0000", "#0053E2", "#006F46"]);
+
+    const circles = zoomLayer
+      .selectAll("circle")
+      .data(data)
+      .join("circle")
+      .attr("r", 5)
+      .style("fill", function (d) {
+        return color(d.store);
+      })
+      .style("opacity", 0.8)
+      .on("mouseover", function (event, d) {
+        tooltip.style("opacity", 1).html(`
+          <strong>${d.name}</strong><br/>
+          <strong>Store:</strong> ${d.store}<br/>
+          <strong>Category:</strong> ${d["harmonized single category"]}<br/>
+          <strong>Brand:</strong> ${d.brand}<br/>
+          <strong>Price:</strong> $${d.price}<br/>
+          <strong>Protein:</strong> ${d.Protein}g<br/>
+          <strong>Total Fat:</strong> ${d["Total Fat"]}g<br/>
+          <strong>Carbohydrates:</strong> ${d.Carbohydrate}g<br/>
+          <strong>Total Sugar:</strong> ${d["Sugars, total"]}g<br/>
+          <strong>Dietary Fiber:</strong> ${d["Fiber, total dietary"]}g<br/>
+          <strong>Calcium:</strong> ${d.Calcium}mg<br/>
+          <strong>Iron:</strong> ${d.Iron}mg<br/>
+          <strong>Sodium:</strong> ${d.Sodium}mg<br/>
+          <strong>Vitamin C:</strong> ${d["Vitamin C"]}mg<br/>
+          <strong>Cholesterol:</strong> ${d.Cholesterol}mg<br/>
+          <strong>Total Saturated Fatty Acids:</strong> ${d["Fatty acids, total saturated"]}g<br/>
+          <strong>Total Vitamin A:</strong> ${d["Total Vitamin A"]}mcg<br/>
+        `);
+        d3.select(this).style("stroke", "black").style("stroke-width", 2);
+      })
+      .on("mousemove", function (event) {
+        tooltip
+          .style("left", event.pageX + 10 + "px")
+          .style("top", event.pageY - 20 + "px");
+      })
+      .on("mouseout", function () {
+        tooltip.style("opacity", 0);
+        d3.select(this).style("stroke", "none");
+      });
+
+    function updateChart() {
+      const nutrient = nutrientSelect.property("value");
+      const category = categorySelect.property("value");
+      const selectedStores = getSelectedStores();
+
+      const filteredData = data.filter((d) => {
+        const categoryMatch =
+          category === "All" || d["harmonized single category"] == category;
+        const storeMatch = selectedStores.includes(d.store);
+        return categoryMatch && storeMatch;
+      });
+
+      chartTitle.text(
+        `${nutrient} vs Pricing${category !== "All" ? ` in ${category}` : ""}`,
+      );
+
+      x.domain(d3.extent(filteredData, (d) => +d[nutrient]));
+      xAxis.call(d3.axisBottom(x));
+      xAxisLabel.text(`${nutrient} (in ${nutrientUnits[nutrient]})`);
+
+      y.domain(d3.extent(filteredData, (d) => +d.price));
+      yAxis.call(d3.axisLeft(y));
+
+      circles
+        .style("display", (d) =>
+          selectedStores.includes(d.store) &&
+          (category === "All" || d["harmonized single category"] === category)
+            ? null
+            : "none",
+        )
+        .attr("cx", (d) => x(+d[nutrient]))
+        .attr("cy", (d) => y(+d.price));
+    }
+
+    nutrientSelect.on("change", updateChart);
+    categorySelect.on("change", updateChart);
+    d3.selectAll("#storeCheckboxes input").on("change", updateChart);
+
+    nutrientSelect.property("value", allNutrients[0]);
+    categorySelect.property("value", allCategories[0]);
+
+    updateChart();
+
+    const legendX = width + 40;
+    const legendY = 0;
+    const legendSpacing = 19;
+
+    const legendColor = svg
+      .append("g")
+      .attr("transform", `translate(${legendX}, ${legendY})`);
+
+    const store = color.domain();
+
+    legendColor
+      .selectAll("legendColors")
+      .data(store)
+      .join("circle")
+      .attr("cx", 0)
+      .attr("cy", (d, i) => i * 25)
+      .attr("r", 6)
+      .style("fill", (d) => color(d));
+
+    legendColor
+      .selectAll("legendColorLabels")
+      .data(store)
+      .join("text")
+      .attr("x", 12)
+      .attr("y", (d, i) => i * 25 + 4)
+      .text((d) => d)
+      .attr("font-size", "12px")
+      .attr("fill", "black");
+
+    const zoom = d3.zoom().scaleExtent([0.5, 10]).on("zoom", zoomed);
+
+    d3.select("#scatterContainer svg").call(zoom);
+
+    function zoomed(event) {
+      const nutrient = nutrientSelect.property("value");
+      const newX = event.transform.rescaleX(x);
+      const newY = event.transform.rescaleY(y);
+
+      xAxis.call(d3.axisBottom(newX));
+      yAxis.call(d3.axisLeft(newY));
+
+      circles
+        .attr("cx", (d) => newX(+d[nutrient]))
+        .attr("cy", (d) => newY(+d.price))
+        .style("display", (d) => {
+          const category = categorySelect.property("value");
+          const selectedStores = getSelectedStores();
+          const isFiltered =
+            !selectedStores.includes(d.store) ||
+            (category !== "All" &&
+              d["harmonized single category"] !== category);
+
+          const cx = newX(+d[nutrient]);
+          const cy = newY(+d.price);
+          const outOfBounds = cx < 0 || cx > width || cy < 0 || cy > height;
+
+          return isFiltered || outOfBounds ? "none" : null;
+        });
+    }
+
+    // Coefficient Plot
+    const trimmedNutrients = [
+      "Protein",
+      "Total Fat",
+      "Carbohydrate",
+      "Sugars, total",
+      "Fiber, total dietary",
+      "Calcium",
+      //"Iron",
+      "Sodium",
+      //"Vitamin C",
+      "Cholesterol",
+      "Fatty acids, total saturated",
+      //"Total Vitamin A",
+    ];
+
+    const yCoef = d3.scaleBand().range([0, height2]).padding(0.3);
+    const xCoef = d3.scaleLinear().range([0, width2]);
+
+    svg2
+      .append("clipPath")
+      .attr("id", "coef-clip")
+      .append("rect")
+      .attr("width", width2)
+      .attr("height", height2);
+    const coefLayer = svg2
+      .append("g")
+      .attr("class", "coef-layer")
+      .attr("clip-path", "url(#coef-clip)");
+
+    svg2.append("g").attr("class", "y-axis-coef");
+    svg2
+      .append("g")
+      .attr("class", "x-axis-coef")
+      .attr("transform", `translate(0, ${height2})`);
+    svg2
+      .append("line")
+      .attr("class", "zero-line")
+      .attr("y1", 0)
+      .attr("y2", height2)
+      .attr("stroke", "black")
+      .attr("stroke-width", 1);
+
+    svg2
+      .append("text")
+      .attr("class", "x-label-coef")
+      .attr("text-anchor", "end")
+      .attr("fill", "black")
+      .attr("font-size", "12px")
+      .attr("font-weight", "bold")
+      .attr("x", width2)
+      .attr("y", height2 + 35)
+      .text("Regression Coefficient (Impact on Price in USD)");
+
+    const coefTitle = svg2
+      .append("text")
+      .attr("class", "coef-title")
+      .attr("x", width2 / 2)
+      .attr("y", -10)
+      .attr("text-anchor", "middle")
+      .attr("font-size", "16px")
+      .attr("font-weight", "bold");
+
+    const coefCategorySelect = d3.select("#coefCategorySelect");
+    coefCategorySelect
+      .selectAll("option")
+      .data(allCategories)
+      .join("option")
+      .attr("value", (d) => d)
+      .text((d) => d);
+
+    const coefStoreSelect = d3.select("#coefStoreSelect");
+    coefStoreSelect
+      .selectAll("option")
+      .data(allStores)
+      .join("option")
+      .attr("value", (d) => d)
+      .text((d) => d);
+
+    function linearRegression(x, y) {
+      const n = x.length;
+      const xMean = d3.mean(x);
+      const yMean = d3.mean(y);
+
+      let num = 0;
+      let den = 0;
+
+      for (let i = 0; i < n; i++) {
+        num += (x[i] - xMean) * (y[i] - yMean);
+        den += (x[i] - xMean) ** 2;
+      }
+
+      const slope = num / den;
+      const intercept = yMean - slope * xMean;
+
+      let rss = 0;
+
+      for (let i = 0; i < n; i++) {
+        const pred = intercept + slope * x[i];
+        rss += (y[i] - pred) ** 2;
+      }
+
+      const se = Math.sqrt(rss / (n - 2) / den);
+
+      return { slope, se };
+    }
+
+    function updateCoefPlot() {
+      const selectedCategory = coefCategorySelect.property("value");
+      const selectedStore = coefStoreSelect.property("value");
+      const filteredData = data.filter((d) => {
+        const categoryMatch =
+          selectedCategory === "All" ||
+          d["harmonized single category"] === selectedCategory;
+        const storeMatch = d.store === selectedStore;
+        return categoryMatch && storeMatch;
+      });
+
+      const coefData = trimmedNutrients
+        .map((nutrient) => {
+          const xVals = filteredData.map((d) => +d[nutrient]);
+          const yVals = filteredData.map((d) => +d.price);
+
+          const reg = linearRegression(xVals, yVals);
+          if (!isFinite(reg.slope) || !isFinite(reg.se)) return null;
+          const coef = reg.slope;
+          const se = reg.se;
+
+          const ciLow = coef - 1.96 * se;
+          const ciHigh = coef + 1.96 * se;
+
+          return {
+            variable: nutrient,
+            coef: coef,
+            ciLow: ciLow,
+            ciHigh: ciHigh,
+          };
+        })
+        .filter((d) => d !== null);
+
+      const xMin = d3.min(coefData, (d) => d.ciLow);
+      const xMax = d3.max(coefData, (d) => d.ciHigh);
+
+      xCoef.domain([xMin, xMax]);
+      yCoef.domain(coefData.map((d) => d.variable));
+
+      svg2.select(".y-axis-coef").call(d3.axisLeft(yCoef));
+      svg2.select(".x-axis-coef").call(d3.axisBottom(xCoef));
+      svg2.select(".zero-line").attr("x1", xCoef(0)).attr("x2", xCoef(0));
+
+      coefLayer
+        .selectAll(".ci-line")
+        .data(coefData)
+        .join("line")
+        .attr("class", "ci-line")
+        .attr("x1", (d) => xCoef(d.ciLow))
+        .attr("x2", (d) => xCoef(d.ciHigh))
+        .attr("y1", (d) => yCoef(d.variable) + yCoef.bandwidth() / 2)
+        .attr("y2", (d) => yCoef(d.variable) + yCoef.bandwidth() / 2)
+        .attr("stroke", "black")
+        .attr("stroke-width", 2);
+
+      coefLayer
+        .selectAll(".coef-dot")
+        .data(coefData)
+        .join("circle")
+        .attr("class", "coef-dot")
+        .attr("cx", (d) => xCoef(d.coef))
+        .attr("cy", (d) => yCoef(d.variable) + yCoef.bandwidth() / 2)
+        .attr("r", 5)
+        .attr("fill", (d) => (d.coef > 0 ? "green" : "red"))
+        .on("mouseover", function (event, d) {
+          tooltip.style("opacity", 1).html(`
+          <strong>${d.variable}</strong><br/>
+          Coefficient: ${d.coef.toFixed(2)}<br/>
+          95% CI: [${d.ciLow.toFixed(2)}, ${d.ciHigh.toFixed(2)}]<br/>
+        `);
+          d3.select(this).style("stroke", "black").style("stroke-width", 2);
+        })
+        .on("mousemove", function (event) {
+          tooltip
+            .style("left", event.pageX + 10 + "px")
+            .style("top", event.pageY - 20 + "px");
+        })
+        .on("mouseout", function () {
+          tooltip.style("opacity", 0);
+          d3.select(this).style("stroke", "none");
+        });
+
+      const capWidth = 6;
+
+      coefLayer
+        .selectAll(".ci-cap-left")
+        .data(coefData)
+        .join("line")
+        .attr("class", "ci-cap-left")
+        .attr("x1", (d) => xCoef(d.ciLow))
+        .attr("x2", (d) => xCoef(d.ciLow))
+        .attr(
+          "y1",
+          (d) => yCoef(d.variable) + yCoef.bandwidth() / 2 - capWidth / 2,
+        )
+        .attr(
+          "y2",
+          (d) => yCoef(d.variable) + yCoef.bandwidth() / 2 + capWidth / 2,
+        )
+        .attr("stroke", "black")
+        .attr("stroke-width", 2);
+
+      coefLayer
+        .selectAll(".ci-cap-right")
+        .data(coefData)
+        .join("line")
+        .attr("class", "ci-cap-right")
+        .attr("x1", (d) => xCoef(d.ciHigh))
+        .attr("x2", (d) => xCoef(d.ciHigh))
+        .attr(
+          "y1",
+          (d) => yCoef(d.variable) + yCoef.bandwidth() / 2 - capWidth / 2,
+        )
+        .attr(
+          "y2",
+          (d) => yCoef(d.variable) + yCoef.bandwidth() / 2 + capWidth / 2,
+        )
+        .attr("stroke", "black")
+        .attr("stroke-width", 2);
+
+      coefTitle.text(
+        `Nutrient Impact on Price (${selectedStore} Products${
+          selectedCategory !== "All" ? ": " + selectedCategory : ""
+        })`,
+      );
+    }
+
+    coefCategorySelect.on("change", updateCoefPlot);
+    coefStoreSelect.on("change", updateCoefPlot);
+
+    coefCategorySelect.property("value", allCategories[0]);
+    coefStoreSelect.property("value", allStores[0]);
+
+    updateCoefPlot();
+
+    const coefZoom = d3.zoom().scaleExtent([0.5, 10]).on("zoom", coefZoomed);
+
+    function coefZoomed(event) {
+      const newX = event.transform.rescaleX(xCoef);
+      svg2.select(".x-axis-coef").call(d3.axisBottom(newX));
+
+      const zeroPos = newX(0);
+      const zeroLine = svg2.select(".zero-line");
+      if (zeroPos >= 0 && zeroPos <= width2) {
+        zeroLine.attr("x1", zeroPos).attr("x2", zeroPos).style("display", null);
+      } else {
+        zeroLine.style("display", "none");
+      }
+
+      coefLayer
+        .selectAll(".ci-line")
+        .attr("x1", (d) => newX(d.ciLow))
+        .attr("x2", (d) => newX(d.ciHigh));
+      coefLayer.selectAll(".coef-dot").attr("cx", (d) => newX(d.coef));
+      coefLayer
+        .selectAll(".ci-cap-left")
+        .attr("x1", (d) => newX(d.ciLow))
+        .attr("x2", (d) => newX(d.ciLow));
+      coefLayer
+        .selectAll(".ci-cap-right")
+        .attr("x1", (d) => newX(d.ciHigh))
+        .attr("x2", (d) => newX(d.ciHigh));
+    }
+
+    d3.select("#coefContainer svg").call(coefZoom);
+  });
+</script>
