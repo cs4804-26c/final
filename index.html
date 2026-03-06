@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Worcester Snow Forecast</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/vega@5"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega-embed@6"></script>
+
+  <!-- Modern simple styling library -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/picocss/2.1.1/pico.min.css">
+  <link rel="stylesheet" href="main.css">
+</head>
+
+<body>
+  <main class="container">
+    <header class="hero">
+      <h1 style="color: #555; margin-bottom: 0.5rem;">How Much Snow Might There Be?</h1>
+      
+      <section id="how-to-use" style="text-align: left; margin-top: 1.5rem;">
+        <h3 style="color: #555;">How to Use</h3>
+        <div style="background-color: #f8f9fa; border: 1px solid #e0e0e0; padding: 1rem; border-radius: 8px; color: #222; margin-bottom: 2rem; line-height: 1.6;">
+          Visit a website like <a href="https://www.nytimes.com/interactive/2026/upshot/snow-forecast-totals-lookup.html" target="_blank">this one</a> 
+          to find a bar chart of the likelihood of various levels of snowfall in your area. Use the sliders to input your snow prediction percentages, 
+          then click “Check My Forecast”. The button at the top can be used to switch between two interactive visualizations of your 
+          information–a quantile dot plot and the original bar chart.
+        </div>
+      </section>
+
+      <hr style="border: 0; border-top: 1px solid #ddd; margin: 2rem 0;">
+
+      <h2 style="color: #555; margin-top: 1rem;">Interactive Visualization</h2>
+      <p class="subtitle">Each dot represents <b>1 out of 20</b> possible storms.</p>
+
+      <div class="chartControls" role="group" aria-label="Chart controls">
+        <button id="toggleChart" type="button" class="secondary">Show Bar Chart</button>
+      </div>
+    </header>
+
+    <section id="viewCard" class="card">
+      <div id="view"></div>
+    </section>
+
+    <section class="card">
+      <form id="snowForm">
+        <label>
+          Drag the sliders to set the chance (%) of each snowfall range.
+          <br />
+          <span class="hint"> Sliders total can’t exceed 100%.</span>
+        </label>
+
+        <div class="btnRow" role="group">
+          <button type="button" id="loadExampleBtn">Load Example Forecast</button>
+          <button type="button" id="resetBtn" class="secondary">Reset</button>
+        </div>
+
+        <div class="sumRow">
+          <div><b>Total:</b> <span id="sumVal">0</span>%</div>
+          <div class="muted">Remaining: <span id="remainingVal">100</span>%</div>
+        </div>
+
+        <div class="sliderGrid" id="sliders"></div>
+
+        <div id="sumWarn" role="status" aria-live="polite"></div>
+        <div id="dotSummary"></div>
+
+        <button type="submit">Check My Forecast</button>
+      </form>
+    </section>
+    
+    <hr style="border: 0; border-top: 1px solid #ddd; margin: 3rem 0 2rem;">
+    <section id="our-story" style="margin-bottom: 4rem; color: #222; line-height: 1.6;">
+      <h2 style="color: #555;">Our Story</h2>
+      <div style="background-color: #f8f9fa; border: 1px solid #e0e0e0; padding: 1rem; border-radius: 8px; color: #222; margin-bottom: 2rem; line-height: 1.6;">
+        <p style="color: #555;">
+          The goals of this project are to design an exploratory interface to increase users’ understanding of snowfall predictions in their area, 
+          explore effective interactive visualizations and web development techniques, and support our project work with that of other experts in the field. 
+          Given recent and upcoming snowstorms, we considered that an effective visualization for snowfall prediction could be useful. 
+          One of our members checks the weather daily and has noticed that communication of snowfall prediction for these storms can be hard to understand. 
+          The professor introduced us to a newer and more interpretable method of data visualization called a <b>quantile dot plot</b>, which is the focus of our project.
+        </p>
+        <p style="color: #555;">
+          Quantile dot plots visualize a probability distribution of a given outcome in what my group believes to be a more comprehensible medium for viewers, 
+          as supported by the 2016 and 1987 study referenced in our Process Book. 
+          Find our <a href="https://github.com/vradina/final/blob/main/Process%20Book.pdf" target="_blank">Process Book here</a>. 
+          Our visualizations–a quantile dot plot and the original bar chart–work well to accurately illustrate snowfall predictions, 
+          with easy viewing on both mobile devices and computers.
+        </p>
+        <div style="position: relative; padding-bottom: 52.5%; height: 0;"><iframe src="https://www.loom.com/embed/f0ab4ab727f4434d9e9eeb2dd2452a67" frameborder="0" webkitallowfullscreen mozallowfullscreen allowfullscreen style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;"></iframe></div>
+      </div>
+     
+    </section>
+  </main>
+
+  <script>
+    const N_DOTS = 20;
+
+    const BINS = [
+      { key: "lt01",  label: "<0.1",   x: 0 },
+      { key: "01_1",  label: "0.1–1",  x: 1 },
+      { key: "1_2",   label: "1–2",    x: 2 },
+      { key: "2_4",   label: "2–4",    x: 3 },
+      { key: "4_6",   label: "4–6",    x: 4 },
+      { key: "6_8",   label: "6–8",    x: 5 },
+      { key: "8_12",  label: "8–12",   x: 6 },
+      { key: "12_18", label: "12–18",  x: 7 },
+      { key: "ge18",  label: "≥18",    x: 8 }
+    ];
+
+    const EXAMPLE = [1, 6, 17, 12, 11, 15, 21, 12, 5]; // sums to 100
+
+    // DOM
+    const sliderContainer = document.getElementById("sliders");
+    const sumValEl = document.getElementById("sumVal");
+    const remainingValEl = document.getElementById("remainingVal");
+    const sumWarnEl = document.getElementById("sumWarn");
+    const dotSummaryEl = document.getElementById("dotSummary");
+    const loadExampleBtn = document.getElementById("loadExampleBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const toggleChartBtn = document.getElementById("toggleChart");
+
+    // Track previous values for budget logic
+    const prev = new Map();
+    let currentChartType = "dots";
+
+    function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
+
+    function totalPercent() {
+      const inputs = sliderContainer.querySelectorAll('input[type="range"]');
+      let sum = 0;
+      inputs.forEach(inp => sum += parseInt(inp.value, 10) || 0);
+      return sum;
+    }
+
+    function updateTotalsUI() {
+      const sum = totalPercent();
+      sumValEl.textContent = String(sum);
+      remainingValEl.textContent = String(100 - sum);
+
+      if (sum === 100) {
+        sumWarnEl.textContent = "";
+      } else {
+        sumWarnEl.textContent = `You have ${100 - sum}% remaining to allocate.`;
+      }
+    }
+
+    //  makes counts sum exactly to N_DOTS
+    function percentsToCounts(percents, n = N_DOTS) {
+      const raws = percents.map(p => (p * n) / 100);
+      const floors = raws.map(r => Math.floor(r));
+      const used = floors.reduce((a, b) => a + b, 0);
+      let remaining = n - used;
+
+      const remainders = raws
+        .map((r, i) => ({ i, frac: r - floors[i] }))
+        .sort((a, b) => b.frac - a.frac);
+
+      const counts = floors.slice();
+      for (let k = 0; k < remaining; k++) {
+        counts[remainders[k].i] += 1;
+      }
+      return counts;
+    }
+
+    function buildDotData(percents) {
+      const counts = percentsToCounts(percents, N_DOTS);
+      const dots = [];
+
+      for (let i = 0; i < BINS.length; i++) {
+        for (let j = 0; j < counts[i]; j++) {
+          dots.push({
+            bin: BINS[i].label,
+            binIndex: BINS[i].x,
+            pos: j,
+            p: percents[i]
+          });
+        }
+      }
+      return { dots, counts };
+    }
+
+    function createDotSpec(dotValues) {
+      return {
+        "$schema": "https://vega.github.io/schema/vega/v5.json",
+        "width": 620,
+        "height": 300,
+        "padding": { "left": 110, "right": 20, "top": 10, "bottom": 40 },
+
+        "data": [
+          { "name": "dots", "values": dotValues }
+        ],
+
+        "scales": [
+          { "name": "x", "type": "linear", "domain": [-0.5, N_DOTS - 0.5], "range": "width" },
+          { "name": "y", "type": "band", "domain": ["<0.1","0.1–1","1–2","2–4","4–6","6–8","8–12","12–18","≥18"], "range": "height", "padding": 0.25 }
+        ],
+
+        "axes": [
+          {
+            "scale": "y",
+            "orient": "left",
+            "title": "Snowfall bin (inches)",
+            "titleFont": "Georgia",
+            "labelFont": "Georgia",
+            "titleFontSize": 12
+          }, 
+          {
+            "scale": "x", 
+            "orient": "bottom", 
+            "title": "Number of Days", 
+            "labelFont": "Georgia",
+            "titleFont": "Georgia",
+            "titleFontSize": 12
+          
+          }
+        ],
+
+        "marks": [
+          {
+            "type": "text",
+            "from": { "data": "dots" },
+            "encode": {
+              "enter": {
+                "x": { "scale": "x", "field": "pos" },
+                "y": { "scale": "y", "field": "bin", "band": 0.5 },
+                "text": { "value": "❄" },
+                "fontSize": { "value": 20 },
+                "fill": { "value": "#6b5b95" },
+                "align": { "value": "center" },
+                "baseline": { "value": "middle" },
+                "tooltip": {
+                  "signal": "datum.bin + ': ' + datum.p + '% (≈ ' + round(datum.p * " + N_DOTS + " / 100) + ' of " + N_DOTS + ")'"
+                }
+              }
+            }
+          }
+        ]
+      };
+    }
+
+    function createBarSpec(percents) {
+      return {
+        "$schema": "https://vega.github.io/schema/vega/v5.json",
+        "width": 620,
+        "height": 300,
+        "padding": { "left": 110, "right": 20, "top": 10, "bottom": 30 },
+
+        "data": [
+          {
+            "name": "bars",
+            "values": BINS.map((bin, i) => ({
+              "bin": bin.label,
+              "binIndex": i,
+              "percentage": percents[i]
+            }))
+          }
+        ],
+
+        "scales": [
+          { "name": "y", "type": "band", "domain": ["<0.1","0.1–1","1–2","2–4","4–6","6–8","8–12","12–18","≥18"], "range": "height", "padding": 0.25 },
+          { "name": "x", "type": "linear", "domain": [0, 100], "range": "width" }
+        ],
+
+        "axes": [
+          {
+            "scale": "y",
+            "orient": "left",
+            "title": "Snowfall bin (inches)",
+            "titleFont": "Georgia",
+            "labelFont": "Georgia",
+            "titleFontSize": 12
+          },
+          {
+            "scale": "x",
+            "orient": "bottom",
+            "title": "Probability (%)",
+            "titleFont": "Georgia",
+            "labelFont": "Georgia",
+            "titleFontSize": 12
+          }
+        ],
+
+        "marks": [
+          {
+            "type": "rect",
+            "from": { "data": "bars" },
+            "encode": {
+              "enter": {
+                "y": { "scale": "y", "field": "bin" },
+                "height": { "scale": "y", "band": true },
+                "x": { "scale": "x", "value": 0 },
+                "x2": { "scale": "x", "field": "percentage" },
+                "fill": { "value": "#6b5b95" },
+                "tooltip": { "signal": "datum.bin + ': ' + datum.percentage + '%'" }
+              }
+            }
+          },
+          {
+            "type": "text",
+            "from": { "data": "bars" },
+            "encode": {
+              "enter": {
+                "y": { "scale": "y", "field": "bin", "band": 0.5 },
+                "x": { "scale": "x", "field": "percentage", "offset": 6 },
+                "text": { "signal": "format(datum.percentage, '.0f') + '%'" },
+                "align": { "value": "left" },
+                "baseline": { "value": "middle" },
+                "fill": { "value": "#333" },
+                "fontSize": { "value": 11 }
+              }
+            }
+          }
+        ]
+      };
+    }
+
+    function renderFromPercents(percents, opts = {}) {
+      const sum = percents.reduce((a, b) => a + b, 0);
+      const allowNot100 = !!opts.allowNot100;
+
+      // If < 100, allow preview; dot conversion requires 100-ish, so normalize for preview
+      if (Math.abs(sum - 100) > 0.01) {
+        if (!allowNot100) return;
+        percents = (sum > 0) ? percents.map(p => (p / sum) * 100) : percents;
+      }
+
+      const { dots, counts } = buildDotData(percents);
+
+      dotSummaryEl.textContent =
+        "Dot mapping (out of 20): " +
+        counts.map((c, i) => `${BINS[i].label}=${c}`).join(" • ");
+
+      if (currentChartType === "dots") {
+        vegaEmbed("#view", createDotSpec(dots), { actions: false });
+      } else {
+        vegaEmbed("#view", createBarSpec(percents), { actions: false });
+      }
+    }
+
+    function getPercentsFromSliders() {
+      const inputs = sliderContainer.querySelectorAll('input[type="range"]');
+      const map = {};
+      inputs.forEach(inp => map[inp.dataset.key] = parseInt(inp.value, 10) || 0);
+      return BINS.map(b => map[b.key] ?? 0);
+    }
+
+    function makeSliderRow(bin, defaultValue) {
+      const row = document.createElement("div");
+      row.className = "sliderRow";
+
+      const label = document.createElement("div");
+      label.className = "sliderLabel";
+      label.textContent = `${bin.label} in`;
+
+      const slider = document.createElement("input");
+      slider.type = "range";
+      slider.min = "0";
+      slider.max = "100";
+      slider.step = "1";
+      slider.value = String(defaultValue ?? 0);
+      slider.dataset.key = bin.key;
+
+      const val = document.createElement("div");
+      val.className = "sliderVal";
+      val.textContent = `${slider.value}%`;
+
+      prev.set(slider, parseInt(slider.value, 10));
+
+      slider.addEventListener("input", () => {
+        const oldVal = prev.get(slider) ?? 0;
+        let newVal = parseInt(slider.value, 10) || 0;
+
+        const delta = newVal - oldVal;
+
+        // increasing one slider is capped by remaining budget
+        if (delta > 0) {
+          const sumWithoutThisOld = totalPercent() - oldVal;
+          const available = 100 - sumWithoutThisOld;
+          const maxAllowed = oldVal + available;
+
+          newVal = clamp(newVal, 0, maxAllowed);
+
+          if (newVal !== parseInt(slider.value, 10)) {
+            slider.value = String(newVal);
+          }
+        }
+
+        prev.set(slider, newVal);
+        val.textContent = `${newVal}%`;
+
+        updateTotalsUI();
+        renderFromPercents(getPercentsFromSliders(), { allowNot100: true });
+      });
+
+      row.appendChild(label);
+      row.appendChild(slider);
+      row.appendChild(val);
+      return row;
+    }
+
+    function setSliders(values) {
+      const inputs = sliderContainer.querySelectorAll('input[type="range"]');
+
+      inputs.forEach(inp => {
+        const key = inp.dataset.key;
+        const idx = BINS.findIndex(b => b.key === key);
+        const v = values[idx] ?? 0;
+
+        inp.value = String(v);
+        prev.set(inp, v);
+
+        const valEl = inp.parentElement.querySelector(".sliderVal");
+        if (valEl) valEl.textContent = `${v}%`;
+      });
+
+      updateTotalsUI();
+      renderFromPercents(getPercentsFromSliders(), { allowNot100: true });
+    }
+
+    function resetAll() {
+      setSliders(new Array(BINS.length).fill(0));
+    }
+
+    // INIT
+    sliderContainer.innerHTML = "";
+    BINS.forEach((bin, i) => sliderContainer.appendChild(makeSliderRow(bin, EXAMPLE[i])));
+
+    updateTotalsUI();
+    renderFromPercents(getPercentsFromSliders(), { allowNot100: true });
+
+    // EVENTS
+    loadExampleBtn.addEventListener("click", () => setSliders(EXAMPLE));
+    resetBtn.addEventListener("click", resetAll);
+
+    document.getElementById("snowForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const sum = totalPercent();
+      if (sum !== 100) {
+        sumWarnEl.textContent = `Please allocate exactly 100%. You are at ${sum}%.`;
+        return;
+      }
+      renderFromPercents(getPercentsFromSliders(), { allowNot100: false });
+    });
+
+    toggleChartBtn.addEventListener("click", function () {
+      currentChartType = (currentChartType === "dots") ? "bars" : "dots";
+      this.textContent = (currentChartType === "dots") ? "Show Bar Chart" : "Show Dot Plot";
+      renderFromPercents(getPercentsFromSliders(), { allowNot100: true });
+    });
+  </script>
+</body>
+</html>
+
+
+
