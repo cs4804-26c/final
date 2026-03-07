@@ -94,6 +94,10 @@ function About() {
           The screencast provides a walkthrough and demonstration of the
           project.
         </p>
+        <video width="700" controls>
+          <source src="/DataVizFinalScreencast.mp4" type="video/mp4"></source>
+          Browser not supported.
+        </video>
       </section>
 
     </div>
