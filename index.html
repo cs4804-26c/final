@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MovieMatch</title>
+
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/nouislider@15.8.1/dist/nouislider.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/nouislider@15.8.1/dist/nouislider.min.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <h1>MovieMatch</h1>
+      <p>Answer a few questions and discover movies that fit your vibe.</p>
+    </header>
+
+    <section id="quizSection" class="quiz-panel">
+      <div class="progress-wrap">
+        <div id="progressText">Question 1 of 6</div>
+        <div class="progress-bar">
+          <div id="progressFill"></div>
+        </div>
+      </div>
+
+      <div id="quizCard" class="quiz-card">
+        <h2 id="questionText"></h2>
+        <div id="answers" class="answers"></div>
+        <div id="sliderContainer" class="slider-container hidden"></div>
+
+        <div class="quiz-buttons">
+          <button id="backBtn" type="button">Back</button>
+          <button id="nextBtn" type="button">Next</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="resultsSection" class="hidden">
+      <div class="results-header">
+        <h2>Your Recommended Movies</h2>
+        <button id="restartBtn" type="button">Restart Quiz</button>
+      </div>
+
+      <div id="resultsSummary" class="summary-box"></div>
+
+      <div id="results"></div>
+
+      <h2>Genre Breakdown</h2>
+      <div id="genreChart"></div>
+
+      <h2>Rating vs Runtime</h2>
+      <div id="scatterplot"></div>
+
+      <h2>How Your Answers Filtered the Dataset</h2>
+      <div id="flowChart"></div>
+    </section>
+  </main>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
