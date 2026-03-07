@@ -1,0 +1,112 @@
+[
+  {
+    "year": 2005,
+    "avgScore": 175.33333333333334,
+    "boundaryPercent": 57.03422053231939
+  },
+  {
+    "year": 2006,
+    "avgScore": 155.75,
+    "boundaryPercent": 52.1669341894061
+  },
+  {
+    "year": 2007,
+    "avgScore": 159.02777777777777,
+    "boundaryPercent": 53.1353711790393
+  },
+  {
+    "year": 2008,
+    "avgScore": 134.06666666666666,
+    "boundaryPercent": 49.82595723520637
+  },
+  {
+    "year": 2009,
+    "avgScore": 158.10416666666666,
+    "boundaryPercent": 51.28475424957175
+  },
+  {
+    "year": 2010,
+    "avgScore": 146.35714285714286,
+    "boundaryPercent": 48.90190336749634
+  },
+  {
+    "year": 2011,
+    "avgScore": 149.76190476190476,
+    "boundaryPercent": 49.793322734499206
+  },
+  {
+    "year": 2012,
+    "avgScore": 147.44444444444446,
+    "boundaryPercent": 51.60135644310475
+  },
+  {
+    "year": 2013,
+    "avgScore": 159.9047619047619,
+    "boundaryPercent": 52.709946396664684
+  },
+  {
+    "year": 2014,
+    "avgScore": 145.17241379310346,
+    "boundaryPercent": 52.39904988123515
+  },
+  {
+    "year": 2015,
+    "avgScore": 151.84444444444443,
+    "boundaryPercent": 50.373188936045665
+  },
+  {
+    "year": 2016,
+    "avgScore": 150.67073170731706,
+    "boundaryPercent": 53.38729259409146
+  },
+  {
+    "year": 2017,
+    "avgScore": 159.6851851851852,
+    "boundaryPercent": 52.37156442073524
+  },
+  {
+    "year": 2018,
+    "avgScore": 171.1917808219178,
+    "boundaryPercent": 56.10946627190526
+  },
+  {
+    "year": 2019,
+    "avgScore": 146.46116504854368,
+    "boundaryPercent": 50.41927678896953
+  },
+  {
+    "year": 2020,
+    "avgScore": 156.43055555555554,
+    "boundaryPercent": 52.95214418893723
+  },
+  {
+    "year": 2021,
+    "avgScore": 142.2975778546713,
+    "boundaryPercent": 49.489349285089
+  },
+  {
+    "year": 2022,
+    "avgScore": 148.72972972972974,
+    "boundaryPercent": 51.49615361318068
+  },
+  {
+    "year": 2023,
+    "avgScore": 143.87246376811595,
+    "boundaryPercent": 52.16375211540011
+  },
+  {
+    "year": 2024,
+    "avgScore": 143.19639934533552,
+    "boundaryPercent": 51.78928600002286
+  },
+  {
+    "year": 2025,
+    "avgScore": 148.43691148775895,
+    "boundaryPercent": 53.82643998985029
+  },
+  {
+    "year": 2026,
+    "avgScore": 176.78333333333333,
+    "boundaryPercent": 59.357028377486564
+  }
+]
