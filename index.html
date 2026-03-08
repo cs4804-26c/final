@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>A Day in the Life of WPI Students</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Playball&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      :root {
+        --bg: #ffffff;
+        --text: #1e1e1e;
+        --muted: #5a5a5a;
+        --card: #ffffff;
+        --border: rgba(0, 0, 0, 0.12);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        font-family: "Source Serif 4", serif;
+      }
+
+      .container {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 28px 18px 40px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        min-height: 100vh;
+      }
+
+      header {
+        text-align: center;
+        padding-top: 8px;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: "Playball", cursive;
+        font-size: clamp(2.4rem, 4vw, 3.4rem);
+        font-weight: 400;
+        letter-spacing: 0.2px;
+      }
+
+      .subtitle {
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: 1rem;
+      }
+
+      .description {
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        padding: 0;
+        line-height: 1.55;
+        font-size: 1.05rem;
+        text-align: justify;
+        margin-bottom: 18px;
+      }
+
+      .viz-shell {
+        display: flex;
+        gap: 18px;
+        min-height: 520px;
+        align-items: stretch;
+      }
+
+      .sidebar {
+        width: 260px;
+        flex: 0 0 260px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 10px 0;
+      }
+
+      .viz-area {
+        flex: 1;
+        min-height: 520px;
+      }
+
+      #chart {
+        width: 100%;
+        height: 520px;
+        display: block;
+        overflow: visible;
+      }
+
+      .time-block {
+        font-family:
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          Roboto,
+          Arial,
+          sans-serif;
+        font-weight: 800;
+        font-size: 44px;
+        letter-spacing: 1px;
+        line-height: 1;
+        padding: 0;
+        border: none;
+        border-radius: 0;
+        background: transparent;
+      }
+
+      .btn-row {
+        display: flex;
+        gap: 10px;
+      }
+
+      button {
+        cursor: pointer;
+        border: 1px solid rgba(0, 0, 0, 0.18);
+        background: #fff;
+        border-radius: 10px;
+        padding: 8px 12px;
+        font-family: inherit;
+      }
+
+      button:hover {
+        background: rgba(0, 0, 0, 0.03);
+      }
+
+      .speed-label {
+        font-size: 0.95rem;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+
+      .speedBtn.active {
+        background: rgba(0, 0, 0, 0.08);
+        border-color: rgba(0, 0, 0, 0.28);
+      }
+
+      .dot {
+        opacity: 0.9;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="container">
+      <header>
+        <h1>A Day in the Life of WPI Students</h1>
+        <div class="subtitle">
+          An interactive look at how WPI students spend their time
+        </div>
+      </header>
+
+      <section class="description">
+        <p style="margin: 0">
+          “A Day in the Life of WPI Students” is an interactive data
+          visualization project that explores how students at Worcester
+          Polytechnic Institute spend their time across a typical day. College
+          schedules can vary widely depending on classes, studying, work, and
+          extracurricular activities, and it can be hard to understand the
+          overall rhythm of student life beyond personal anecdotes. By
+          collecting anonymous time-use schedules from WPI students and
+          visualizing them across the 24-hour day, this project aims to reveal
+          common patterns (like when students are most often in class, studying,
+          eating, or sleeping) and show how routines differ across groups such
+          as class year, living situation, and campus involvement.
+        </p>
+      </section>
+
+      <main class="viz-shell" id="viz">
+        <aside class="sidebar">
+          <div class="time-block" id="timeBig">12:00 AM</div>
+
+          <div class="btn-row">
+            <button id="playBtn">Play</button>
+          </div>
+
+          <div class="speed">
+            <div class="speed-label">Speed</div>
+            <div class="btn-row">
+              <button class="speedBtn" data-speed="slow">Slow</button>
+              <button class="speedBtn active" data-speed="medium">
+                Medium
+              </button>
+              <button class="speedBtn" data-speed="fast">Fast</button>
+            </div>
+          </div>
+        </aside>
+
+        <section class="viz-area">
+          <svg id="chart"></svg>
+        </section>
+      </main>
+    </div>
+
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script>
+      const HOUR_COLS = [
+        "12am-1am",
+        "1am-2am",
+        "2am-3am",
+        "3am-4am",
+        "4am-5am",
+        "5am-6am",
+        "6am-7am",
+        "7am-8am",
+        "8am-9am",
+        "9am-10am",
+        "10am-11am",
+        "11am-12pm",
+        "12pm-1pm",
+        "1pm-2pm",
+        "2pm-3pm",
+        "3pm-4pm",
+        "4pm-5pm",
+        "5pm-6pm",
+        "6pm-7pm",
+        "7pm-8pm",
+        "8pm-9pm",
+        "9pm-10pm",
+        "10pm-11pm",
+        "11pm-12am",
+      ];
+
+      const EXCLUDE = new Set(["Other (Please Specify Below)"]);
+
+      const svg = d3.select("#chart");
+      const playBtn = d3.select("#playBtn");
+      const timeBig = d3.select("#timeBig");
+      const speedBtns = d3.selectAll(".speedBtn");
+
+      let width, height, innerW, innerH;
+      let data = [];
+      let activities = [];
+      let color;
+      let timer = null;
+      let sim = null;
+
+      let currentMinute = 0; 
+      let currentHour = -1;
+
+      // speed (ms per minute tick)
+      const SPEED_MS = { slow: 220, medium: 90, fast: 25 };
+      let speed = "medium";
+
+      function resize() {
+        const rect = svg.node().getBoundingClientRect();
+        width = rect.width;
+        height = rect.height;
+        innerW = width;
+        innerH = height;
+        svg.attr("viewBox", `0 0 ${width} ${height}`);
+      }
+      resize();
+
+      window.addEventListener("resize", () => {
+        resize();
+        if (data.length) {
+          initLabels();
+          applyHourForces(currentHour, true);
+        }
+      });
+
+      const g = svg.append("g");
+      const dotsG = g.append("g");
+      const labelsG = g.append("g");
+
+      function formatTime(minute) {
+        let h24 = Math.floor(minute / 60);
+        let m = minute % 60;
+        let ampm = h24 >= 12 ? "PM" : "AM";
+        let h12 = h24 % 12;
+        if (h12 === 0) h12 = 12;
+        return `${h12}:${String(m).padStart(2, "0")} ${ampm}`;
+      }
+
+      function activityTargets() {
+        const pad = { l: 30, r: 90, t: 30, b: 30 };
+        const cx = (innerW - pad.l - pad.r) / 2 + pad.l;
+        const cy = (innerH - pad.t - pad.b) / 2 + pad.t;
+        const R = Math.min(innerW, innerH) * 0.45;
+
+        const domain = activities.slice().sort(d3.ascending);
+        const targets = new Map();
+
+        domain.forEach((a, i) => {
+          const t = (i / domain.length) * (Math.PI * 2) - Math.PI / 2;
+          targets.set(a, {
+            x: cx + R * Math.cos(t),
+            y: cy + R * Math.sin(t),
+            theta: t,
+          });
+        });
+
+        return { targets, cx, cy, R, domain };
+      }
+
+      function initLabels() {
+        labelsG.selectAll("*").remove();
+        const { targets, domain, cx, cy } = activityTargets();
+
+        const labelOffset = 18;
+        const safePad = 18;
+        const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+        const items = domain.map((key) => {
+          const t = targets.get(key);
+          const dx = t.x - cx,
+            dy = t.y - cy;
+          const len = Math.hypot(dx, dy) || 1;          
+          let lx = t.x + (dx / len) * labelOffset;
+          let ly = t.y + (dy / len) * labelOffset;
+
+          let anchor = lx < cx ? "end" : "start";
+
+          ly = clamp(ly, safePad, innerH - safePad);
+
+          if (lx < safePad + 40) {
+            anchor = "start";
+            lx = safePad + 40;
+          }
+          
+          if (lx > innerW - (safePad + 40)) {
+            anchor = "end";
+            lx = innerW - (safePad + 40);
+          }
+
+          return { key, lx, ly, anchor };
+        });
+
+        labelsG
+          .selectAll("text")
+          .data(items, (d) => d.key)
+          .join("text")
+          .attr("x", (d) => d.lx)
+          .attr("y", (d) => d.ly)
+          .attr("dominant-baseline", "middle")
+          .attr("text-anchor", (d) => d.anchor)
+          .style("font-family", "Source Serif 4, serif")
+          .style("font-size", "14px")
+          .style("fill", "#111")
+          .style("pointer-events", "none")
+          .text((d) => d.key);
+      }
+
+      function initDots() {
+        dotsG
+          .selectAll("circle.dot")
+          .data(data, (d) => d.id)
+          .join("circle")
+          .attr("class", "dot")
+          .attr("r", 4)
+          .attr("cx", (d) => d.x)
+          .attr("cy", (d) => d.y)
+          .attr("fill", (d) => (d.act ? color(d.act) : "#bbb"))
+          .attr("opacity", 0.9);
+      }
+
+      function initSimulation() {
+        sim = d3
+          .forceSimulation(data)
+          .velocityDecay(0.8) // more damping = less jitter
+          .force("charge", d3.forceManyBody().strength(-1.5))
+          .force("collide", d3.forceCollide(6.2).iterations(2))
+          .on("tick", () => {
+            dotsG
+              .selectAll("circle.dot")
+              .attr("cx", (d) => d.x)
+              .attr("cy", (d) => d.y);
+          });
+
+        sim.alphaTarget(0);
+      }
+
+      function applyHourForces(hourIdx, instant = false) {
+        if (hourIdx < 0) return;
+
+        data.forEach((p) => {
+          const a = p.schedule[hourIdx];
+          p.act = a && !EXCLUDE.has(a) ? a : null;
+        });
+
+        const { targets } = activityTargets();
+
+        sim.force(
+          "x",
+          d3
+            .forceX((d) => (d.act ? targets.get(d.act).x : innerW / 2))
+            .strength(0.7),
+        );
+        sim.force(
+          "y",
+          d3
+            .forceY((d) => (d.act ? targets.get(d.act).y : innerH / 2))
+            .strength(0.7),
+        );
+
+        dotsG
+          .selectAll("circle.dot")
+          .attr("fill", (d) => (d.act ? color(d.act) : "#bbb"));
+
+        sim.alpha(instant ? 1.0 : 0.65).restart();
+      }
+
+      // minute-by-minute time setter
+      function setMinute(minute, instant = false) {
+        currentMinute = (minute + 1440) % 1440;
+        timeBig.text(formatTime(currentMinute));
+
+        const h = Math.floor(currentMinute / 60);
+        if (h !== currentHour) {
+          currentHour = h;
+          initLabels();
+          applyHourForces(currentHour, instant);
+        }
+      }
+
+      // play/pause controls
+      function play() {
+        playBtn.text("Pause");
+        if (timer) timer.stop();
+
+        timer = d3.interval(() => {
+          setMinute(currentMinute + 1);
+        }, SPEED_MS[speed]);
+      }
+
+      function stop() {
+        playBtn.text("Play");
+        if (timer) timer.stop();
+        timer = null;
+      }
+
+      // speed buttons
+      speedBtns.on("click", function () {
+        speedBtns.classed("active", false);
+        d3.select(this).classed("active", true);
+        speed = this.dataset.speed;
+
+        if (timer) play();
+      });
+
+      // play button
+      playBtn.on("click", () => (timer ? stop() : play()));
+
+      // load data
+      d3.csv("data/clean_data.csv").then((raw) => {
+        raw.forEach((d, i) => (d.respondent_id = i));
+
+        const MULTIPLIER = 4;
+
+        data = [];
+        raw.forEach((d, i) => {
+          const schedule = HOUR_COLS.map((h) => {
+            const a = (d[h] ?? "").trim().replace(/\s+/g, " ");
+            if (a.toLowerCase() === "chores/housework")
+              return "Chores/Housework";
+            return a;
+          });
+
+          for (let k = 0; k < MULTIPLIER; k++) {
+            data.push({
+              id: `${i}-${k}`, 
+              base_id: i,
+              schedule,
+              x: Math.random() * innerW,
+              y: Math.random() * innerH,
+              act: null,
+            });
+          }
+        });
+
+        const set = new Set();
+        data.forEach((p) =>
+          p.schedule.forEach((a) => {
+            if (!a || EXCLUDE.has(a)) return;
+            set.add(a);
+          }),
+        );
+        activities = Array.from(set).sort(d3.ascending);
+
+        color = d3
+          .scaleOrdinal()
+          .domain(activities)
+          .range(d3.schemeTableau10.concat(d3.schemeSet3));
+
+        // initialize visualization
+        initLabels();
+        initDots();
+        initSimulation();
+
+        // start at midnight
+        setMinute(0, true);
+      });
+    </script>
+  </body>
+</html>
