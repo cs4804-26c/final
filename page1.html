@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Page 1 - GDP & Country Statistics</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+      :root {
+        --bg: #f6f7f9;
+        --card: #fff;
+        --ink: #111827;
+        --muted: #6b7280;
+        --line: #e5e7eb;
+        --shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
+        --radius: 14px;
+      }
+      body {
+        margin: 0;
+        font-family:
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          Roboto,
+          Arial,
+          sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: rgba(246, 247, 249, 0.92);
+        backdrop-filter: blur(6px);
+        border-bottom: 1px solid var(--line);
+        padding: 12px 18px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 650;
+      }
+      .wrap {
+        max-width: 1280px;
+        margin: 16px auto;
+        padding: 0 18px 28px 18px;
+        display: grid;
+        grid-template-columns: 320px 1fr;
+        gap: 14px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+      }
+      .card h2 {
+        font-size: 14px;
+        margin: 0;
+        padding: 12px;
+        border-bottom: 1px solid var(--line);
+        font-weight: 650;
+      }
+      .content {
+        padding: 12px;
+      }
+
+      input[type="search"] {
+        width: 100%;
+        padding: 10px 10px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        outline: none;
+        font-size: 13px;
+      }
+      .btnrow {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+      }
+      button {
+        padding: 8px 10px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: #fff;
+        cursor: pointer;
+        font-size: 12px;
+      }
+      button:hover {
+        filter: brightness(0.98);
+      }
+
+      .listbox {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 10px;
+        max-height: 560px;
+        overflow: auto;
+        margin-top: 10px;
+      }
+      .item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 6px;
+        border-radius: 10px;
+      }
+      .item:hover {
+        background: #f3f4f6;
+      }
+      .item.dim {
+        opacity: 0.35;
+      }
+      .item label {
+        cursor: pointer;
+        font-size: 13px;
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .badge {
+        color: var(--muted);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .main {
+        display: grid;
+        grid-template-rows: auto auto;
+        gap: 14px;
+      }
+      .mapWrap {
+        padding: 12px;
+      }
+      .below {
+        display: grid;
+        grid-template-columns: 1fr 320px;
+        gap: 14px;
+      }
+      .meta {
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.35;
+      }
+
+      .tooltip {
+        position: fixed;
+        pointer-events: none;
+        background: rgba(17, 24, 39, 0.92);
+        color: #fff;
+        padding: 10px 10px;
+        border-radius: 10px;
+        font-size: 12px;
+        line-height: 1.35;
+        max-width: 360px;
+        transform: translate(10px, 10px);
+        display: none;
+        z-index: 999;
+      }
+      .k {
+        color: rgba(255, 255, 255, 0.7);
+      }
+      .kv {
+        font-variant-numeric: tabular-nums;
+      }
+
+      svg {
+        width: 100%;
+        height: 520px;
+        display: block;
+      }
+
+      .country {
+        stroke: rgba(17, 24, 39, 0.35);
+        stroke-width: 0.6px;
+      }
+      .country.clickable {
+        cursor: pointer;
+      }
+      .country.dim {
+        opacity: 0.22;
+      }
+      .country.selected {
+        stroke: #111827;
+        stroke-width: 1.6px;
+      }
+
+      .legList {
+        display: grid;
+        gap: 10px;
+      }
+      .legItem {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 10px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        cursor: pointer;
+        user-select: none;
+      }
+      .legItem:hover {
+        background: #f9fafb;
+      }
+      .legItem.active {
+        outline: 2px solid rgba(17, 24, 39, 0.25);
+      }
+      .legItem.noData {
+        cursor: default;
+      }
+      .legItem.noData:hover {
+        background: transparent;
+      }
+      .legSwatch {
+        width: 14px;
+        height: 14px;
+        border-radius: 4px;
+        border: 1px solid rgba(0, 0, 0, 0.15);
+        flex: 0 0 auto;
+      }
+      .legText {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      /* selected list (scrollable) */
+      .selWrap {
+        max-height: 290px; /* <— scroll note */
+        overflow: auto; /* <— scroll note */
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 10px;
+        background: #fff;
+      }
+      .selList {
+        display: grid;
+        gap: 10px;
+      }
+      .selRow {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 10px 10px;
+        background: #fafafa;
+      }
+      .selTitle {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        align-items: baseline;
+        margin-bottom: 6px;
+      }
+      .selTitle strong {
+        font-size: 13px;
+        color: var(--ink);
+      }
+      .selTitle span {
+        font-size: 12px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .selGrid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px 14px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .selGrid b {
+        color: var(--ink);
+        font-weight: 650;
+      }
+
+      @media (max-width: 980px) {
+        .wrap {
+          grid-template-columns: 1fr;
+        }
+        .below {
+          grid-template-columns: 1fr;
+        }
+        svg {
+          height: 420px;
+        }
+        .listbox {
+          max-height: 240px;
+        }
+        .selGrid {
+          grid-template-columns: 1fr;
+        }
+        .selWrap {
+          max-height: 220px;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <header>
+      <h1>GDP & Country Statistics (2018)</h1>
+      <button id="btnNext">Show Statistics</button>
+    </header>
+
+    <div class="wrap">
+      <aside class="card">
+        <h2>Countries</h2>
+        <div class="content">
+          <input
+            id="search"
+            type="search"
+            placeholder="Search (USA, Brazil)..."
+          />
+          <div class="btnrow">
+            <button id="btnSelectAll">Select All</button>
+            <button id="btnClearAll">Clear</button>
+          </div>
+          <div id="list" class="listbox"></div>
+          <div id="counts" class="meta" style="margin-top: 10px"></div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <section class="card">
+          <h2>World Map</h2>
+          <div class="mapWrap">
+            <svg id="map"></svg>
+            <div class="meta" style="margin-top: 8px">
+              Hover to see GDP per capita vs median. Click to select countries
+              for Page 2.
+            </div>
+          </div>
+        </section>
+
+        <section class="below">
+          <div class="card">
+            <h2 id="selTitle">Selected Countries (0)</h2>
+            <div class="content">
+              <div id="selectedCard" class="meta">No country selected.</div>
+            </div>
+          </div>
+          <div class="card">
+            <h2>GDP Per Capita Legend</h2>
+            <div class="content">
+              <div id="gdpLegend" class="legList"></div>
+              <div class="meta" style="margin-top: 10px">
+                Click a bucket to filter. Click it again to clear the filter.
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div id="tooltip" class="tooltip"></div>
+
+    <script>
+      (async function () {
+        const CSV_PATH = "data/output/page1_2018.csv";
+        const GEO_PATH = "data/world.geojson";
+
+        // Session rule:
+        // - If this tab/session has not navigated from Page 2 back to Page 1, start empty.
+        // - Once you go Page1->Page2 (or Page2->Page1), we persist selection for this session.
+        const ALLOW_KEY = "allowPersistSelection";
+        const allowPersist = sessionStorage.getItem(ALLOW_KEY) === "1";
+        if (!allowPersist) localStorage.removeItem("selectedISO3");
+
+        const tooltip = d3.select("#tooltip");
+        const mapSvg = d3.select("#map");
+        const listEl = d3.select("#list");
+        const selectedCard = d3.select("#selectedCard");
+        const countsEl = d3.select("#counts");
+        const gdpLegend = d3.select("#gdpLegend");
+        const selTitle = d3.select("#selTitle");
+
+        const fmt0 = d3.format(",.0f");
+        const fmt2 = d3.format(",.2f");
+        const toNum = (v) =>
+          v === null || v === "" || typeof v === "undefined" ? NaN : +v;
+
+        const rows = await d3.csv(CSV_PATH, d3.autoType);
+        rows.forEach((d) => {
+          d.gdp_pc = toNum(d.gdp_pc);
+          d.median_daily = toNum(d.median_daily);
+          d.median_annual = toNum(d.median_annual);
+          d.gap_ratio = toNum(d.gap_ratio);
+        });
+
+        const geo = await d3.json(GEO_PATH);
+
+        function getISO3(f) {
+          const p = f.properties || {};
+          return (
+            p.iso3 ||
+            p.ISO_A3 ||
+            p.ADM0_A3 ||
+            p.adm0_a3 ||
+            p.SOV_A3 ||
+            p.sov_a3 ||
+            null
+          );
+        }
+
+        const byISO3 = new Map(rows.map((d) => [d.iso3, d]));
+        const countries = rows
+          .slice()
+          .sort((a, b) => d3.ascending(a.country, b.country));
+
+        let selected = new Set(
+          JSON.parse(localStorage.getItem("selectedISO3") || "[]"),
+        );
+        let activeGdpBucket = null;
+
+        const gdpVals = rows
+          .map((d) => d.gdp_pc)
+          .filter(Number.isFinite)
+          .sort(d3.ascending);
+        const q1 = d3.quantile(gdpVals, 1 / 3);
+        const q2 = d3.quantile(gdpVals, 2 / 3);
+
+        function bucketIndex(v) {
+          if (!Number.isFinite(v)) return null;
+          if (v <= q1) return 0;
+          if (v <= q2) return 1;
+          return 2;
+        }
+
+        const bucketColors = ["#c7d2fe", "#60a5fa", "#1d4ed8"];
+        const noDataColor = "#9ca3af";
+
+        function bucketLabel(i) {
+          if (i === 0) return `$0 – $${fmt0(q1)}`;
+          if (i === 1) return `$${fmt0(q1)} – $${fmt0(q2)}`;
+          return `$${fmt0(q2)}+`;
+        }
+
+        function updateCounts() {
+          countsEl.text(`Selected countries: ${selected.size}`);
+          selTitle.text(`Selected Countries (${selected.size})`);
+        }
+
+        function renderSelectedPanel() {
+          if (selected.size === 0) {
+            selectedCard.attr("class", "meta").text("No country selected.");
+            return;
+          }
+
+          const selRows = [...selected]
+            .map((iso) => byISO3.get(iso))
+            .filter(Boolean)
+            .sort((a, b) => d3.ascending(a.country, b.country));
+
+          const html =
+            `<div class="selWrap"><div class="selList">` +
+            selRows
+              .map(
+                (r) => `
+            <div class="selRow">
+              <div class="selTitle">
+                <strong>${escapeHtml(r.country)}</strong>
+                <span>${r.iso3}</span>
+              </div>
+              <div class="selGrid">
+                <div><b>GDP per capita:</b> $${fmt0(r.gdp_pc)}</div>
+                <div><b>Median daily:</b> $${fmt2(r.median_daily)}</div>
+                <div><b>Median annual:</b> $${fmt0(r.median_annual)}</div>
+                <div><b>Gap ratio:</b> ${fmt2(r.gap_ratio)}×</div>
+              </div>
+            </div>
+          `,
+              )
+              .join("") +
+            `</div></div>`;
+
+          selectedCard.attr("class", "").html(html);
+        }
+
+        function renderLegend() {
+          const items = [
+            { key: "b0", kind: "bucket", idx: 0 },
+            { key: "b1", kind: "bucket", idx: 1 },
+            { key: "b2", kind: "bucket", idx: 2 },
+            { key: "nodata", kind: "nodata" },
+          ];
+
+          const rowsSel = gdpLegend
+            .selectAll("div.legItem")
+            .data(items, (d) => d.key)
+            .join("div")
+            .attr("class", (d) => {
+              let c = "legItem";
+              if (d.kind === "nodata") c += " noData";
+              if (d.kind === "bucket" && activeGdpBucket === d.idx)
+                c += " active";
+              return c;
+            })
+            .on("click", (event, d) => {
+              if (d.kind !== "bucket") return;
+              activeGdpBucket = activeGdpBucket === d.idx ? null : d.idx;
+              renderLegend();
+              renderMapAndListStyling();
+            });
+
+          rowsSel.html("");
+          rowsSel
+            .append("div")
+            .attr("class", "legSwatch")
+            .style("background", (d) =>
+              d.kind === "nodata" ? noDataColor : bucketColors[d.idx],
+            );
+
+          rowsSel
+            .append("div")
+            .attr("class", "legText")
+            .text((d) =>
+              d.kind === "nodata" ? "No data" : bucketLabel(d.idx),
+            );
+        }
+
+        function buildList() {
+          const items = listEl
+            .selectAll("div.item")
+            .data(countries, (d) => d.iso3)
+            .join("div")
+            .attr("class", "item");
+
+          items.each(function (d) {
+            const row = d3.select(this);
+            row.html("");
+
+            row
+              .append("input")
+              .attr("type", "checkbox")
+              .attr("id", `cb_${d.iso3}`)
+              .property("checked", selected.has(d.iso3))
+              .on("change", function () {
+                if (this.checked) selected.add(d.iso3);
+                else selected.delete(d.iso3);
+                syncSelectionUI();
+              });
+
+            row
+              .append("label")
+              .attr("for", `cb_${d.iso3}`)
+              .html(
+                () =>
+                  `<span>${d.country}</span><span class="badge">${d.iso3}</span>`,
+              );
+          });
+        }
+
+        function syncSelectionUI() {
+          listEl.selectAll("input[type='checkbox']").each(function () {
+            const iso = this.id.replace("cb_", "");
+            this.checked = selected.has(iso);
+          });
+
+          mapSvg
+            .selectAll("path.country")
+            .classed("selected", (f) => selected.has(getISO3(f)));
+
+          updateCounts();
+          renderSelectedPanel();
+        }
+
+        d3.select("#search").on("input", function () {
+          const q = this.value.trim().toLowerCase();
+          listEl.selectAll("div.item").style("display", (d) => {
+            const s = (d.country || "").toLowerCase();
+            const iso = (d.iso3 || "").toLowerCase();
+            return s.includes(q) || iso.includes(q) ? null : "none";
+          });
+        });
+
+        d3.select("#btnSelectAll").on("click", () => {
+          selected = new Set(countries.map((d) => d.iso3));
+          syncSelectionUI();
+        });
+
+        d3.select("#btnClearAll").on("click", () => {
+          selected = new Set();
+          syncSelectionUI();
+        });
+
+        d3.select("#btnNext").on("click", () => {
+          // From this point on, persist selection in this tab/session.
+          sessionStorage.setItem(ALLOW_KEY, "1");
+
+          localStorage.setItem("selectedISO3", JSON.stringify([...selected]));
+          window.location.href = "page2.html";
+        });
+
+        function renderMapAndListStyling() {
+          listEl
+            .selectAll("div.item")
+            .classed("dim", (d) =>
+              activeGdpBucket === null
+                ? false
+                : bucketIndex(d.gdp_pc) !== activeGdpBucket,
+            );
+
+          mapSvg.selectAll("path.country").classed("dim", (f) => {
+            if (activeGdpBucket === null) return false;
+            const iso = getISO3(f);
+            const r = byISO3.get(iso);
+            if (!r) return false;
+            return bucketIndex(r.gdp_pc) !== activeGdpBucket;
+          });
+        }
+
+        function renderMap() {
+          const w = mapSvg.node().getBoundingClientRect().width || 900;
+          const h = +mapSvg.style("height").replace("px", "") || 520;
+          mapSvg.attr("viewBox", `0 0 ${w} ${h}`);
+
+          const projection = d3.geoNaturalEarth1();
+          const path = d3.geoPath(projection);
+          projection.fitSize([w, h], geo);
+
+          const features =
+            geo.type === "FeatureCollection" ? geo.features : geo.features;
+
+          mapSvg
+            .selectAll("path.country")
+            .data(features, (f) => getISO3(f) || f.id)
+            .join("path")
+            .attr("class", (f) => {
+              const iso = getISO3(f);
+              const hasData = byISO3.has(iso);
+              return `country ${hasData ? "clickable" : ""}`;
+            })
+            .attr("d", path)
+            .attr("fill", (f) => {
+              const iso = getISO3(f);
+              const r = byISO3.get(iso);
+              if (!r || !Number.isFinite(r.gdp_pc)) return noDataColor;
+              return bucketColors[bucketIndex(r.gdp_pc)];
+            })
+            .classed("selected", (f) => selected.has(getISO3(f)))
+            .on("mousemove", (event, f) => {
+              const iso = getISO3(f);
+              const r = byISO3.get(iso);
+              if (!r) {
+                tooltip.style("display", "none");
+                return;
+              }
+
+              tooltip
+                .style("display", "block")
+                .style("left", event.clientX + "px")
+                .style("top", event.clientY + "px")
+                .html(
+                  `<div><strong>${escapeHtml(r.country)}</strong> <span class="k">(${r.iso3})</span></div>` +
+                    `<div><span class="k">GDP per capita:</span> <span class="kv">$${fmt0(r.gdp_pc)}</span></div>` +
+                    `<div><span class="k">Median daily:</span> <span class="kv">$${fmt2(r.median_daily)}</span></div>` +
+                    `<div><span class="k">Median annual:</span> <span class="kv">$${fmt0(r.median_annual)}</span></div>` +
+                    `<div><span class="k">Gap ratio:</span> <span class="kv">${fmt2(r.gap_ratio)}×</span></div>`,
+                );
+            })
+            .on("mouseleave", () => tooltip.style("display", "none"))
+            .on("click", (event, f) => {
+              const iso = getISO3(f);
+              const r = byISO3.get(iso);
+              if (!r) return;
+
+              if (selected.has(iso)) selected.delete(iso);
+              else selected.add(iso);
+
+              syncSelectionUI();
+            });
+
+          renderMapAndListStyling();
+        }
+
+        window.addEventListener("resize", () => renderMap());
+
+        function escapeHtml(s) {
+          return String(s)
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;")
+            .replaceAll("'", "&#039;");
+        }
+
+        renderLegend();
+        buildList();
+        syncSelectionUI();
+        renderMap();
+      })();
+    </script>
+  </body>
+</html>
